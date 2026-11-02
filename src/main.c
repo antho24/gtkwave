@@ -1799,6 +1799,7 @@ savefile_bail:
     /* must be created after the signalwindow because it uses the signal_list vadjustment */
     GLOBALS->wavewindow = create_wavewindow();
     gtk_widget_show(GLOBALS->wavewindow);
+    signalwindow_track_marker_bar(GLOBALS->marker_bar);
 
     redraw_signals_and_waves();
 

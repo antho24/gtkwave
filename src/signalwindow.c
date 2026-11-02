@@ -247,9 +247,15 @@ static GtkWidget *create_signal_column(GtkWidget *signal_list)
     GtkAdjustment *hslider = gw_signal_list_get_hadjustment(GW_SIGNAL_LIST(signal_list));
     GtkWidget *hscroll = gtk_scrollbar_new(GTK_ORIENTATION_HORIZONTAL, hslider);
 
+    /* takes the height of the marker bar below the waves, so that the list
+       and the waves show the same rows (see signalwindow_track_marker_bar) */
+    GtkWidget *spacer = gtk_drawing_area_new();
+
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_pack_start(GTK_BOX(box), signal_list, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(box), spacer, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(box), hscroll, FALSE, FALSE, 0);
+    g_object_set_data(G_OBJECT(box), "marker-bar-spacer", spacer);
 
     return box;
 }
@@ -273,6 +279,30 @@ GtkWidget *create_signalwindow(void)
     gtk_widget_show_all(paned);
 
     return paned;
+}
+
+/* Keeps the spacers below the signal columns as high as MARKER_BAR and shows
+   them only while it is shown.  Otherwise the waves are shorter than the
+   signal list, which scrolls by its own height, and its last rows have no
+   visible waves.  */
+void signalwindow_track_marker_bar(GtkWidget *marker_bar)
+{
+    if (GLOBALS->signalwindow == NULL || !GTK_IS_PANED(GLOBALS->signalwindow)) {
+        return;
+    }
+
+    GtkSizeGroup *size_group = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
+    gtk_size_group_add_widget(size_group, marker_bar);
+
+    GtkWidget *columns[] = {gtk_paned_get_child1(GTK_PANED(GLOBALS->signalwindow)),
+                            gtk_paned_get_child2(GTK_PANED(GLOBALS->signalwindow))};
+    for (gsize i = 0; i < G_N_ELEMENTS(columns); i++) {
+        GtkWidget *spacer = g_object_get_data(G_OBJECT(columns[i]), "marker-bar-spacer");
+        gtk_size_group_add_widget(size_group, spacer);
+        g_object_bind_property(marker_bar, "visible", spacer, "visible", G_BINDING_SYNC_CREATE);
+    }
+
+    g_object_unref(size_group); /* kept alive by its widgets */
 }
 
 /* Sets the width of the name column, the value column gets the rest.  */
