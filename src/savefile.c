@@ -893,7 +893,8 @@ static char *synth_blastvec(char *w)
                     *lbrack = *colon = *rbrack = 0;
                     msbs = lbrack + 1;
                     lsbs = colon + 1;
-                    rname = hier_extract(w, GLOBALS->hier_max_level);
+                    /* the full name, the max hier level is applied when it's shown */
+                    rname = w;
 
                     msb = atoi(msbs);
                     lsb = atoi(lsbs);

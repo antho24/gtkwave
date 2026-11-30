@@ -1823,6 +1823,13 @@ void populateBuffer(GwTrace *t, char *altname, char *buf)
     char *ptr = buf;
     char *tname = altname ? altname : t->name;
 
+    /* record and array groups keep their full names (for save files and the
+       status bar), the max hier level is applied when they are shown */
+    if (altname == NULL && (t->flags & TR_RECORD) && (IsGroupBegin(t) || IsGroupEnd(t)) &&
+        GLOBALS->hier_max_level) {
+        tname = hier_extract(tname, GLOBALS->hier_max_level);
+    }
+
     if (HasWave(t)) {
         if (tname) {
             strcpy(ptr, tname);

@@ -715,7 +715,8 @@ void set_hier_cleanup(GtkWidget *widget, gpointer data, int level)
             t = GLOBALS->traces.buffer;
 
         while (t) {
-            if (!(t->flags & (TR_BLANK | TR_ANALOG_BLANK_STRETCH))) {
+            /* records keep their full name, see populateBuffer() */
+            if (!(t->flags & (TR_BLANK | TR_ANALOG_BLANK_STRETCH)) && !t->record_node_owned) {
                 if (HasAlias(t)) {
                     t->name = t->name_full;
                     if (GLOBALS->hier_max_level)

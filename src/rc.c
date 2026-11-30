@@ -873,7 +873,7 @@ static void vanilla_rc(void)
 {
     f_enable_fast_exit("on");
     f_zoom_pow10_snap("on");
-    f_hier_max_level("1");
+    f_hier_max_level("2");
     f_cursor_snap("8");
     f_use_frequency_display("off");
     f_use_maxtime_display("off");
