@@ -124,7 +124,7 @@ static void record_field_append_value(RecordField *f, GString *str)
     }
 }
 
-static GwNode *record_node_new(GwTrace *t, GPtrArray *fields)
+static GwNode *record_node_new(const char *name, GPtrArray *fields)
 {
     RecordField *f = g_new0(RecordField, fields->len);
     guint n = 0;
@@ -204,7 +204,7 @@ static GwNode *record_node_new(GwTrace *t, GPtrArray *fields)
     rn->ents = ents;
     rn->values = chunk;
 
-    nd->nname = g_strdup(t->name != NULL ? t->name : "record");
+    nd->nname = g_strdup(name != NULL ? name : "record");
     nd->head.time = -2;
     nd->head.flags = GW_HIST_ENT_FLAG_REAL | GW_HIST_ENT_FLAG_STRING;
     nd->head.next = &ents[0];
@@ -263,7 +263,29 @@ static guint64 record_signature(GPtrArray *fields)
 
 static void record_trace_build_with_fields(GwTrace *t, GPtrArray *fields)
 {
-    GwNode *nd = record_node_new(t, fields);
+    /* Set Trace Max Hier points the name of the trace into the name of its
+       node (see set_hier_cleanup()), which is freed below.  Keep the full
+       name for the new node and point the trace name into it again.  */
+    const char *name = t->name;
+    gsize name_ofs = 0;
+    gboolean name_in_node = FALSE;
+
+    if (t->record_node_owned && t->name != NULL) {
+        const char *nname = t->n.nd->nname;
+        gsize len = strlen(nname);
+        if ((guintptr)t->name >= (guintptr)nname && (guintptr)t->name <= (guintptr)(nname + len)) {
+            name = nname;
+            name_ofs = t->name - nname;
+            name_in_node = TRUE;
+        }
+    }
+
+    GwNode *nd = record_node_new(name, fields);
+
+    if (name_in_node) {
+        /* blank group names aren't freed, like the names of other groups */
+        t->name = nd != NULL ? nd->nname + name_ofs : strdup_2(t->name);
+    }
 
     record_trace_free(t);
 
